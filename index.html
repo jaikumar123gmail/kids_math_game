@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Adventure Kingdom 🏰</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #5BC8F5;
+    --sun: #FFD93D;
+    --grass: #6BCB77;
+    --earth: #c8a165;
+    --cloud: #fff;
+    --purple: #C77DFF;
+    --pink: #FF6B9D;
+    --orange: #FF9A3C;
+    --red: #FF5252;
+    --teal: #00C9A7;
+    --navy: #1A1A5E;
+    --card: rgba(255,255,255,0.95);
+    --shadow: 0 8px 32px rgba(0,0,0,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(180deg, var(--sky) 0%, #a8e6ff 60%, var(--grass) 60%, #4a9e56 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Floating clouds */
+  .cloud { position: fixed; background: white; border-radius: 50px; opacity: 0.85; z-index: 0; animation: drift linear infinite; }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: white; border-radius: 50%; }
+  .cloud:nth-child(1) { width: 120px; height: 40px; top: 8%; animation-duration: 30s; animation-delay: 0s; }
+  .cloud:nth-child(1)::before { width: 60px; height: 60px; top: -30px; left: 15px; }
+  .cloud:nth-child(1)::after { width: 40px; height: 40px; top: -20px; left: 50px; }
+  .cloud:nth-child(2) { width: 90px; height: 30px; top: 18%; animation-duration: 45s; animation-delay: -15s; opacity: 0.6; }
+  .cloud:nth-child(2)::before { width: 50px; height: 50px; top: -25px; left: 10px; }
+  .cloud:nth-child(2)::after { width: 35px; height: 35px; top: -18px; left: 40px; }
+  .cloud:nth-child(3) { width: 100px; height: 35px; top: 5%; animation-duration: 38s; animation-delay: -25s; }
+  .cloud:nth-child(3)::before { width: 55px; height: 55px; top: -28px; left: 12px; }
+  .cloud:nth-child(3)::after { width: 38px; height: 38px; top: -19px; left: 48px; }
+  @keyframes drift { from { left: -200px; } to { left: 110%; } }
+
+  /* Sun */
+  .sun {
+    position: fixed; top: 20px; right: 40px; width: 80px; height: 80px;
+    background: var(--sun); border-radius: 50%; z-index: 0;
+    box-shadow: 0 0 0 15px rgba(255,217,61,0.3), 0 0 0 30px rgba(255,217,61,0.15);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  /* Main layout */
+  #app {
+    position: relative; z-index: 10; max-width: 860px;
+    margin: 0 auto; padding: 20px 16px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center; margin-bottom: 24px;
+  }
+  .header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    color: var(--navy);
+    text-shadow: 3px 3px 0 var(--sun), 5px 5px 0 rgba(0,0,0,0.1);
+    letter-spacing: 1px;
+  }
+  .header .tagline {
+    font-size: 1rem; color: var(--navy); font-weight: 700; margin-top: 4px; opacity: 0.75;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .stat-pill {
+    background: var(--card); border-radius: 50px; padding: 8px 20px;
+    font-weight: 800; font-size: 1rem; color: var(--navy);
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px;
+  }
+  .stat-pill .icon { font-size: 1.3rem; }
+  .stat-pill .val { color: var(--pink); font-size: 1.2rem; }
+
+  /* World map / menu */
+  .world-map {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px; margin-bottom: 30px;
+  }
+  .world-card {
+    background: var(--card); border-radius: 24px; padding: 24px 20px;
+    text-align: center; cursor: pointer; box-shadow: var(--shadow);
+    border: 4px solid transparent; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .world-card:hover { transform: translateY(-5px) scale(1.02); border-color: var(--sun); }
+  .world-card .emoji { font-size: 3rem; display: block; margin-bottom: 10px; }
+  .world-card h3 { font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: var(--navy); margin-bottom: 6px; }
+  .world-card p { font-size: 0.82rem; color: #666; font-weight: 600; }
+  .world-card .grade-tag {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--navy); color: white; font-size: 0.7rem;
+    font-weight: 800; padding: 3px 10px; border-radius: 20px;
+  }
+  .world-card.addition { background: linear-gradient(135deg, #fff8e1, #fff); }
+  .world-card.subtraction { background: linear-gradient(135deg, #e8f5e9, #fff); }
+  .world-card.multiplication { background: linear-gradient(135deg, #fce4ec, #fff); }
+  .world-card.division { background: linear-gradient(135deg, #e3f2fd, #fff); }
+  .world-card.fractions { background: linear-gradient(135deg, #f3e5f5, #fff); }
+  .world-card.shapes { background: linear-gradient(135deg, #e0f7fa, #fff); }
+  .world-card.counting { background: linear-gradient(135deg, #fff3e0, #fff); }
+  .world-card.time { background: linear-gradient(135deg, #e8eaf6, #fff); }
+
+  /* Game area */
+  .game-area { display: none; }
+  .game-area.active { display: block; animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .game-card {
+    background: var(--card); border-radius: 28px; padding: 32px 28px;
+    box-shadow: var(--shadow); text-align: center; position: relative;
+  }
+  .game-title {
+    font-family: 'Fredoka One', cursive; font-size: 1.6rem;
+    color: var(--navy); margin-bottom: 6px;
+  }
+  .progress-wrap { margin: 14px 0; }
+  .progress-bar {
+    height: 14px; background: #eee; border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--teal), var(--grass));
+    border-radius: 99px; transition: width 0.5s ease;
+  }
+  .progress-text { font-size: 0.85rem; color: #888; font-weight: 700; margin-top: 5px; }
+
+  .question-box {
+    background: linear-gradient(135deg, var(--navy), #2d2d8e);
+    color: white; border-radius: 20px; padding: 28px 20px; margin: 20px 0;
+    font-family: 'Fredoka One', cursive; font-size: clamp(2rem, 8vw, 3.5rem);
+    min-height: 110px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 0 #0f0f5e;
+  }
+
+  /* Answer options */
+  .options-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0;
+  }
+  .opt-btn {
+    background: white; border: 4px solid #e0e0e0; border-radius: 18px;
+    padding: 18px 10px; font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem; color: var(--navy); cursor: pointer;
+    transition: all 0.18s; box-shadow: 0 4px 0 #ccc;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--purple); transform: translateY(-3px); box-shadow: 0 7px 0 #b0a0e0; background: #f5f0ff; }
+  .opt-btn.correct { background: #e8f9ef; border-color: var(--teal); color: var(--teal); box-shadow: 0 4px 0 #00a080; }
+  .opt-btn.wrong { background: #ffe8e8; border-color: var(--red); color: var(--red); box-shadow: 0 4px 0 #cc0000; animation: shake 0.4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  /* Text input answer */
+  .input-answer-wrap { margin: 18px 0; }
+  .answer-input {
+    font-family: 'Fredoka One', cursive; font-size: 2rem;
+    border: 4px solid #e0e0e0; border-radius: 18px; padding: 14px 20px;
+    text-align: center; width: 200px; color: var(--navy);
+    outline: none; transition: border 0.2s;
+  }
+  .answer-input:focus { border-color: var(--purple); }
+
+  /* Buttons */
+  .btn {
+    font-family: 'Fredoka One', cursive; font-size: 1.2rem; border: none;
+    border-radius: 50px; padding: 14px 36px; cursor: pointer;
+    transition: all 0.18s; box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 rgba(0,0,0,0.2); }
+  .btn:active { transform: translateY(1px); box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+  .btn-primary { background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; }
+  .btn-green { background: linear-gradient(135deg, var(--teal), var(--grass)); color: white; }
+  .btn-back { background: linear-gradient(135deg, #bbb, #999); color: white; margin-right: 12px; }
+
+  /* Feedback */
+  .feedback {
+    font-family: 'Fredoka One', cursive; font-size: 1.5rem;
+    padding: 14px; border-radius: 16px; margin: 14px 0;
+    display: none; animation: popIn 0.3s;
+  }
+  .feedback.show { display: block; }
+  .feedback.good { background: #e8f9ef; color: var(--teal); }
+  .feedback.bad { background: #ffe8e8; color: var(--red); }
+
+  /* Visual aids */
+  .visual-aid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 18px; min-height: 40px; }
+  .dot { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; animation: popIn 0.2s; }
+
+  /* Clock face */
+  .clock-face {
+    width: 160px; height: 160px; border-radius: 50%; background: white;
+    border: 8px solid var(--navy); margin: 10px auto 20px; position: relative;
+    box-shadow: var(--shadow);
+  }
+  .clock-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 12px; height: 12px; background: var(--navy); border-radius: 50%; z-index: 3; }
+  .clock-hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom center; background: var(--navy); border-radius: 4px; }
+  .clock-hour { width: 6px; height: 44px; margin-left: -3px; }
+  .clock-minute { width: 4px; height: 58px; margin-left: -2px; background: var(--red); }
+  .clock-number { position: absolute; font-family: 'Fredoka One', cursive; font-size: 0.85rem; color: var(--navy); width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+
+  /* Shape display */
+  .shape-display { margin: 10px auto 18px; display: flex; justify-content: center; align-items: center; }
+
+  /* Fraction display */
+  .fraction-display { display: inline-flex; flex-direction: column; align-items: center; font-family: 'Fredoka One', cursive; font-size: 2.2rem; color: var(--navy); }
+  .fraction-line { width: 100%; height: 4px; background: var(--navy); margin: 4px 0; }
+
+  /* Result screen */
+  .result-screen { text-align: center; padding: 20px; }
+  .result-score { font-family: 'Fredoka One', cursive; font-size: 4rem; color: var(--navy); }
+  .result-stars { font-size: 3rem; margin: 10px 0; }
+  .result-msg { font-size: 1.2rem; font-weight: 700; color: #555; margin-bottom: 20px; }
+  .confetti-piece { position: fixed; pointer-events: none; animation: fall 2.5s linear forwards; z-index: 999; font-size: 1.5rem; }
+  @keyframes fall { from { transform: translateY(-50px) rotate(0deg); opacity: 1; } to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+  /* Back btn */
+  .back-row { margin-bottom: 16px; }
+
+  @media (max-width: 500px) {
+    .options-grid { gap: 10px; }
+    .opt-btn { font-size: 1.4rem; padding: 14px 6px; }
+    .game-card { padding: 20px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Decoration -->
+<div class="cloud"></div>
+<div class="cloud"></div>
+<div class="cloud"></div>
+<div class="sun"></div>
+
+<div id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>🏰 Math Adventure Kingdom</h1>
+    <div class="tagline">Choose your quest and become a Math Hero! ⚔️</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-pill"><span class="icon">⭐</span> Stars: <span class="val" id="total-stars">0</span></div>
+    <div class="stat-pill"><span class="icon">🏅</span> Best Streak: <span class="val" id="best-streak">0</span></div>
+    <div class="stat-pill"><span class="icon">🎯</span> Quests Done: <span class="val" id="quests-done">0</span></div>
+  </div>
+
+  <!-- World Map -->
+  <div class="world-map" id="world-map">
+    <div class="world-card counting" onclick="startGame('counting')">
+      <span class="grade-tag">Grade 1</span>
+      <span class="emoji">🔢</span>
+      <h3>Counting Castle</h3>
+      <p>Count objects & number order</p>
+    </div>
+    <div class="world-card addition" onclick="startGame('addition')">
+      <span class="grade-tag">Grade 1-2</span>
+      <span class="emoji">➕</span>
+      <h3>Addition Arena</h3>
+      <p>Add numbers with visual help</p>
+    </div>
+    <div class="world-card subtraction" onclick="startGame('subtraction')">
+      <span class="grade-tag">Grade 1-2</span>
+      <span class="emoji">➖</span>
+      <h3>Subtraction Swamp</h3>
+      <p>Take away & find differences</p>
+    </div>
+    <div class="world-card multiplication" onclick="startGame('multiplication')">
+      <span class="grade-tag">Grade 2-3</span>
+      <span class="emoji">✖️</span>
+      <h3>Multiply Mountain</h3>
+      <p>Times tables adventure</p>
+    </div>
+    <div class="world-card division" onclick="startGame('division')">
+      <span class="grade-tag">Grade 3</span>
+      <span class="emoji">➗</span>
+      <h3>Division Dungeon</h3>
+      <p>Share & split equally</p>
+    </div>
+    <div class="world-card fractions" onclick="startGame('fractions')">
+      <span class="grade-tag">Grade 2-3</span>
+      <span class="emoji">🍕</span>
+      <h3>Fraction Forest</h3>
+      <p>Halves, thirds & quarters</p>
+    </div>
+    <div class="world-card shapes" onclick="startGame('shapes')">
+      <span class="grade-tag">Grade 1-2</span>
+      <span class="emoji">🔷</span>
+      <h3>Shapes Safari</h3>
+      <p>Identify 2D & 3D shapes</p>
+    </div>
+    <div class="world-card time" onclick="startGame('time')">
+      <span class="grade-tag">Grade 1-3</span>
+      <span class="emoji">🕐</span>
+      <h3>Time Tower</h3>
+      <p>Read clocks & tell time</p>
+    </div>
+  </div>
+
+  <!-- Game Area -->
+  <div class="game-area" id="game-area">
+    <div class="back-row">
+      <button class="btn btn-back" onclick="goHome()">← Home</button>
+    </div>
+    <div class="game-card" id="game-card">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+const state = {
+  totalStars: parseInt(localStorage.getItem('totalStars') || 0),
+  bestStreak: parseInt(localStorage.getItem('bestStreak') || 0),
+  questsDone: parseInt(localStorage.getItem('questsDone') || 0),
+  currentGame: null,
+  questionIndex: 0,
+  totalQuestions: 8,
+  score: 0,
+  streak: 0,
+  questions: [],
+  answered: false,
+};
+
+function saveState() {
+  localStorage.setItem('totalStars', state.totalStars);
+  localStorage.setItem('bestStreak', state.bestStreak);
+  localStorage.setItem('questsDone', state.questsDone);
+}
+
+function updateStats() {
+  document.getElementById('total-stars').textContent = state.totalStars;
+  document.getElementById('best-streak').textContent = state.bestStreak;
+  document.getElementById('quests-done').textContent = state.questsDone;
+}
+
+// ===================== QUESTION GENERATORS =====================
+const games = {
+  counting: {
+    title: '🔢 Counting Castle',
+    generate() {
+      const type = rand(3);
+      if (type === 0) {
+        // Count objects
+        const n = randInt(1, 20);
+        const emojis = ['🍎','🌟','🦋','🐸','🍬','🐶','🌸','🎈'];
+        const emoji = emojis[randInt(0, emojis.length-1)];
+        return {
+          question: `How many ${emoji} are there?`,
+          visual: Array(n).fill(emoji),
+          answer: n,
+          type: 'mc',
+          choices: makeChoices(n, 1, 20),
+        };
+      } else if (type === 1) {
+        // What comes next
+        const start = randInt(1, 50);
+        const seq = [start, start+1, start+2, start+3];
+        return {
+          question: `What comes next?\n${seq.join(' → ')} → ?`,
+          answer: start+4,
+          type: 'mc',
+          choices: makeChoices(start+4, 1, 60),
+        };
+      } else {
+        // Compare numbers
+        const a = randInt(1, 30), b = randInt(1, 30);
+        while (a === b) b = randInt(1,30);
+        const bigger = Math.max(a,b);
+        return {
+          question: `Which number is BIGGER?\n${a}  or  ${b}`,
+          answer: bigger,
+          type: 'mc',
+          choices: [a, b, Math.min(a,b)-1, Math.max(a,b)+1].sort(() => Math.random()-0.5).slice(0,4),
+        };
+      }
+    }
+  },
+  addition: {
+    title: '➕ Addition Arena',
+    generate() {
+      const a = randInt(1, 20), b = randInt(1, 20);
+      const sum = a + b;
+      return {
+        question: `${a} + ${b} = ?`,
+        visual: [...Array(a).fill('🟡'), ...Array(b).fill('🔵')],
+        answer: sum,
+        type: 'mc',
+        choices: makeChoices(sum, 1, 40),
+      };
+    }
+  },
+  subtraction: {
+    title: '➖ Subtraction Swamp',
+    generate() {
+      const a = randInt(5, 25), b = randInt(1, a);
+      const diff = a - b;
+      const allDots = Array(a).fill('🔴');
+      return {
+        question: `${a} − ${b} = ?`,
+        visual: allDots,
+        visualCross: b,
+        answer: diff,
+        type: 'mc',
+        choices: makeChoices(diff, 0, 25),
+      };
+    }
+  },
+  multiplication: {
+    title: '✖️ Multiply Mountain',
+    generate() {
+      const a = randInt(1, 10), b = randInt(1, 10);
+      const prod = a * b;
+      return {
+        question: `${a} × ${b} = ?`,
+        visual: Array(Math.min(a*b, 25)).fill('⭐'),
+        answer: prod,
+        type: 'mc',
+        choices: makeChoices(prod, 1, 100),
+      };
+    }
+  },
+  division: {
+    title: '➗ Division Dungeon',
+    generate() {
+      const b = randInt(2, 5), c = randInt(1, 8);
+      const a = b * c;
+      return {
+        question: `${a} ÷ ${b} = ?`,
+        visual: Array(Math.min(a, 30)).fill('🍬'),
+        answer: c,
+        type: 'mc',
+        choices: makeChoices(c, 1, 20),
+      };
+    }
+  },
+  fractions: {
+    title: '🍕 Fraction Forest',
+    generate() {
+      const fractions = [
+        { num: 1, den: 2, name: 'one half' },
+        { num: 1, den: 3, name: 'one third' },
+        { num: 1, den: 4, name: 'one quarter' },
+        { num: 2, den: 3, name: 'two thirds' },
+        { num: 3, den: 4, name: 'three quarters' },
+      ];
+      const f = fractions[randInt(0, fractions.length-1)];
+      const type = rand(2);
+      if (type === 0) {
+        return {
+          question: `What fraction is shaded? (${f.den} equal parts, ${f.num} shaded)`,
+          fractionVisual: { num: f.num, den: f.den },
+          answer: `${f.num}/${f.den}`,
+          type: 'mc',
+          choices: fractions.map(x => `${x.num}/${x.den}`).sort(() => Math.random()-0.5).slice(0,4),
+        };
+      } else {
+        return {
+          question: `Which is bigger?\nA) ${fractions[0].num}/${fractions[0].den}  or  B) ${fractions[1].num}/${fractions[1].den}`,
+          answer: (fractions[0].num/fractions[0].den > fractions[1].num/fractions[1].den) ? `${fractions[0].num}/${fractions[0].den}` : `${fractions[1].num}/${fractions[1].den}`,
+          type: 'mc',
+          choices: [`${fractions[0].num}/${fractions[0].den}`, `${fractions[1].num}/${fractions[1].den}`,
+                    `${fractions[2].num}/${fractions[2].den}`, `${fractions[3].num}/${fractions[3].den}`],
+        };
+      }
+    }
+  },
+  shapes: {
+    title: '🔷 Shapes Safari',
+    generate() {
+      const shapeList = [
+        { name: 'Circle', sides: 0, emoji: '⭕', svg: '<circle cx="70" cy="70" r="55" fill="#5BC8F5" stroke="#1A1A5E" stroke-width="5"/>' },
+        { name: 'Triangle', sides: 3, emoji: '🔺', svg: '<polygon points="70,15 130,125 10,125" fill="#FFD93D" stroke="#1A1A5E" stroke-width="5"/>' },
+        { name: 'Square', sides: 4, emoji: '🟦', svg: '<rect x="15" y="15" width="110" height="110" fill="#C77DFF" stroke="#1A1A5E" stroke-width="5"/>' },
+        { name: 'Rectangle', sides: 4, emoji: '🟩', svg: '<rect x="5" y="30" width="130" height="80" fill="#6BCB77" stroke="#1A1A5E" stroke-width="5"/>' },
+        { name: 'Pentagon', sides: 5, emoji: '⬠', svg: '<polygon points="70,10 128,50 107,120 33,120 12,50" fill="#FF9A3C" stroke="#1A1A5E" stroke-width="5"/>' },
+        { name: 'Hexagon', sides: 6, emoji: '⬡', svg: '<polygon points="70,10 120,40 120,100 70,130 20,100 20,40" fill="#FF6B9D" stroke="#1A1A5E" stroke-width="5"/>' },
+      ];
+      const s = shapeList[randInt(0, shapeList.length-1)];
+      const qtype = rand(2);
+      if (qtype === 0) {
+        return {
+          question: 'What shape is this?',
+          shapeSVG: s.svg,
+          answer: s.name,
+          type: 'mc',
+          choices: shapeList.map(x=>x.name).sort(()=>Math.random()-0.5).slice(0,4),
+        };
+      } else {
+        return {
+          question: `A ${s.name} has how many sides?`,
+          shapeSVG: s.svg,
+          answer: s.sides === 0 ? '0 (it\'s curved!)' : s.sides.toString(),
+          type: 'mc',
+          choices: s.sides === 0
+            ? ['0 (it\'s curved!)', '1', '2', '3']
+            : makeChoices(s.sides, 0, 8).map(x => x.toString()),
+        };
+      }
+    }
+  },
+  time: {
+    title: '🕐 Time Tower',
+    generate() {
+      const hours = randInt(1, 12);
+      const minuteOptions = [0, 15, 30, 45];
+      const minutes = minuteOptions[rand(minuteOptions.length)];
+      const timeStr = `${hours}:${minutes.toString().padStart(2,'0')}`;
+      const ampm = rand(2) === 0 ? 'AM' : 'PM';
+
+      const hourAngle = (hours % 12) * 30 + minutes * 0.5;
+      const minuteAngle = minutes * 6;
+
+      const wrong1 = minuteOptions[(minuteOptions.indexOf(minutes) + 1) % 4];
+      const wrong2 = minuteOptions[(minuteOptions.indexOf(minutes) + 2) % 4];
+      const wrongHour = (hours % 12) + 1;
+
+      return {
+        question: 'What time is shown on the clock?',
+        clockHour: hourAngle,
+        clockMinute: minuteAngle,
+        answer: timeStr,
+        type: 'mc',
+        choices: [
+          timeStr,
+          `${hours}:${wrong1.toString().padStart(2,'0')}`,
+          `${wrongHour}:${minutes.toString().padStart(2,'0')}`,
+          `${hours}:${wrong2.toString().padStart(2,'0')}`,
+        ].sort(() => Math.random()-0.5),
+      };
+    }
+  },
+};
+
+// ===================== HELPERS =====================
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function rand(n) { return Math.floor(Math.random() * n); }
+function makeChoices(correct, min, max) {
+  const s = new Set([correct]);
+  while (s.size < 4) {
+    const v = randInt(Math.max(min, correct - 6), Math.min(max, correct + 6));
+    if (v !== correct) s.add(v);
+  }
+  return [...s].sort(() => Math.random() - 0.5);
+}
+
+// ===================== GAME FLOW =====================
+function goHome() {
+  document.getElementById('world-map').style.display = '';
+  document.getElementById('game-area').classList.remove('active');
+}
+
+function startGame(gameType) {
+  state.currentGame = gameType;
+  state.questionIndex = 0;
+  state.score = 0;
+  state.streak = 0;
+  state.questions = [];
+  for (let i = 0; i < state.totalQuestions; i++) {
+    state.questions.push(games[gameType].generate());
+  }
+  document.getElementById('world-map').style.display = 'none';
+  document.getElementById('game-area').classList.add('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.questionIndex];
+  state.answered = false;
+  const card = document.getElementById('game-card');
+  const pct = (state.questionIndex / state.totalQuestions) * 100;
+
+  let visualHTML = '';
+  if (q.visual) {
+    const dots = q.visual.map((em, i) => {
+      const crossed = q.visualCross && i >= (q.visual.length - q.visualCross);
+      return `<span class="dot" style="background:${crossed ? '#ffcccc' : '#f0f4ff'};${crossed ? 'opacity:0.4;text-decoration:line-through' : ''}">${em}</span>`;
+    }).join('');
+    visualHTML = `<div class="visual-aid">${dots}</div>`;
+  }
+  if (q.fractionVisual) {
+    const { num, den } = q.fractionVisual;
+    const segments = Array.from({length: den}, (_, i) => {
+      const angle = (360 / den) * i;
+      const shaded = i < num;
+      return `<div style="position:absolute;width:100%;height:100%;top:0;left:0;
+        background:${shaded ? 'linear-gradient(135deg,#c77dff,#ff6b9d)' : '#f0f4ff'};
+        clip-path:polygon(50% 50%, ${50 + 50*Math.cos((angle-90)*Math.PI/180)}% ${50 + 50*Math.sin((angle-90)*Math.PI/180)}%, ${50 + 50*Math.cos((angle+360/den-90)*Math.PI/180)}% ${50 + 50*Math.sin((angle+360/den-90)*Math.PI/180)}%);"></div>`;
+    }).join('');
+    visualHTML = `<div style="width:120px;height:120px;border-radius:50%;background:#f0f4ff;border:4px solid #1A1A5E;position:relative;margin:10px auto 16px;overflow:hidden">${segments}</div>`;
+  }
+  if (q.shapeSVG) {
+    visualHTML = `<div class="shape-display"><svg width="140" height="140" viewBox="0 0 140 140">${q.shapeSVG}</svg></div>`;
+  }
+  if (q.clockHour !== undefined) {
+    const nums = Array.from({length:12},(_,i)=>{
+      const a = (i*30 - 90) * Math.PI/180;
+      const x = 50 + 40*Math.cos(a);
+      const y = 50 + 40*Math.sin(a);
+      return `<text x="${x}" y="${y+5}" text-anchor="middle" font-family="Fredoka One,cursive" font-size="9" fill="#1A1A5E">${i===0?12:i}</text>`;
+    }).join('');
+    visualHTML = `<svg width="140" height="140" viewBox="0 0 100 100" style="display:block;margin:10px auto 20px">
+      <circle cx="50" cy="50" r="46" fill="white" stroke="#1A1A5E" stroke-width="4"/>
+      ${nums}
+      <line x1="50" y1="50" x2="${50 + 28*Math.sin(q.clockHour*Math.PI/180)}" y2="${50 - 28*Math.cos(q.clockHour*Math.PI/180)}" stroke="#1A1A5E" stroke-width="4" stroke-linecap="round"/>
+      <line x1="50" y1="50" x2="${50 + 38*Math.sin(q.clockMinute*Math.PI/180)}" y2="${50 - 38*Math.cos(q.clockMinute*Math.PI/180)}" stroke="#FF5252" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="4" fill="#1A1A5E"/>
+    </svg>`;
+  }
+
+  const choiceHTML = q.choices.map(c =>
+    `<button class="opt-btn" onclick="checkAnswer(this, '${c}', '${q.answer}')">${c}</button>`
+  ).join('');
+
+  card.innerHTML = `
+    <div class="game-title">${games[state.currentGame].title}</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-text">Question ${state.questionIndex+1} of ${state.totalQuestions} &nbsp;|&nbsp; Score: ${state.score} &nbsp;|&nbsp; 🔥 Streak: ${state.streak}</div>
+    </div>
+    <div class="question-box">${q.question.replace(/\n/g,'<br>')}</div>
+    ${visualHTML}
+    <div class="options-grid">${choiceHTML}</div>
+    <div class="feedback" id="feedback"></div>
+  `;
+}
+
+function checkAnswer(btn, chosen, correct) {
+  if (state.answered) return;
+  state.answered = true;
+  const isCorrect = chosen.toString() === correct.toString();
+  const feedback = document.getElementById('feedback');
+
+  // Disable all buttons
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    state.score++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const msgs = ['Awesome! 🎉', 'You got it! ⭐', 'Brilliant! 🌟', 'Math Hero! 🦸', 'Super! 🎊', 'Correct! 🏆'];
+    feedback.textContent = msgs[rand(msgs.length)];
+    feedback.className = 'feedback show good';
+  } else {
+    btn.classList.add('wrong');
+    state.streak = 0;
+    // Highlight correct answer
+    document.querySelectorAll('.opt-btn').forEach(b => {
+      if (b.textContent.trim() === correct.toString()) b.classList.add('correct');
+    });
+    feedback.textContent = `Not quite! The answer is ${correct} 💡`;
+    feedback.className = 'feedback show bad';
+  }
+
+  setTimeout(() => {
+    state.questionIndex++;
+    if (state.questionIndex >= state.totalQuestions) {
+      showResult();
+    } else {
+      renderQuestion();
+    }
+  }, 1400);
+}
+
+function showResult() {
+  const stars = state.score >= 7 ? 3 : state.score >= 5 ? 2 : 1;
+  const starsEarned = stars;
+  state.totalStars += starsEarned;
+  state.questsDone++;
+  saveState();
+  updateStats();
+
+  const msgs = [
+    ['Keep practicing, you\'ll get it! 💪', ''],
+    ['Good job! You\'re getting better! 😊', ''],
+    ['Amazing! You\'re a Math Hero! 🏆', ''],
+  ];
+  const [msg] = msgs[stars - 1];
+
+  if (stars === 3) launchConfetti();
+
+  const card = document.getElementById('game-card');
+  card.innerHTML = `
+    <div class="result-screen">
+      <div style="font-family:'Fredoka One',cursive;font-size:1.8rem;color:var(--navy);margin-bottom:8px">Quest Complete!</div>
+      <div class="result-stars">${'⭐'.repeat(stars)}</div>
+      <div class="result-score">${state.score} / ${state.totalQuestions}</div>
+      <div class="result-msg">${msg} (+${starsEarned} ⭐)</div>
+      <button class="btn btn-green" onclick="startGame(state.currentGame)" style="margin-right:12px">Play Again 🔄</button>
+      <button class="btn btn-primary" onclick="goHome()">Choose Quest 🗺️</button>
+    </div>
+  `;
+}
+
+function launchConfetti() {
+  const emojis = ['🎉','⭐','🌟','🎊','🏆','✨','🎈','🍭'];
+  for (let i = 0; i < 20; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.textContent = emojis[rand(emojis.length)];
+      el.style.left = rand(100) + 'vw';
+      el.style.animationDelay = (rand(10) * 0.1) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }, i * 80);
+  }
+}
+
+// Init
+updateStats();
+</script>
+</body>
+</html>
